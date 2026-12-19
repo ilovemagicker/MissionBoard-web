@@ -126,17 +126,6 @@ export function LoginForm({
           <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
             {t(locale, "loginSharedBackendHint")}
           </p>
-          <ul className="mt-8 space-y-3 text-sm text-slate-300">
-            <li className="flex gap-2">
-              <span className="text-brand">●</span>
-              {t(locale, "missions")} · {t(locale, "schedule")} ·{" "}
-              {t(locale, "activity")}
-            </li>
-            <li className="flex gap-2">
-              <span className="text-brand">●</span>
-              {t(locale, "spaces")}
-            </li>
-          </ul>
         </div>
         <p className="text-xs text-slate-500">onyxlab.dev</p>
       </aside>
@@ -175,6 +164,12 @@ export function LoginForm({
                 </form>
               </div>
             </div>
+          )}
+
+          {message && (
+            <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {message}
+            </p>
           )}
 
           <button
@@ -275,11 +270,6 @@ export function LoginForm({
             </button>
           </form>
 
-          {message && (
-            <p className="mt-4 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
-              {message}
-            </p>
-          )}
         </div>
       </div>
     </main>

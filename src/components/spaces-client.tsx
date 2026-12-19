@@ -487,6 +487,52 @@ export function SpacesClient({
           {t(locale, "noSpaces")}
         </p>
       ) : (
+        <>
+        {pendingRequests.length > 0 && !mobileDetail && (
+        <div className="mb-3 lg:hidden">
+          <section className="mb-3 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2">
+            <h2 className="mb-1.5 text-xs font-semibold text-amber-800">
+              {t(locale, "pendingRequests")}
+            </h2>
+            <ul className="space-y-2">
+              {pendingRequests.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
+                >
+                  <div className="text-sm">
+                    <span className="font-semibold">
+                      {profiles[r.requester_id]?.display_name || r.requester_id.slice(0, 8)}
+                    </span>
+                    <span className="text-slate-500">
+                      {" "}
+                      → {r.space_name || r.space_id.slice(0, 8)}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => onAcceptRequest(r)}
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      {t(locale, "accept")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => run(() => declineJoinRequestAction(r.id))}
+                      className="rounded-lg bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700"
+                    >
+                      {t(locale, "decline")}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        )}
         <div className="lg:grid lg:grid-cols-[minmax(220px,280px)_minmax(0,1fr)] lg:gap-4 lg:items-start">
           <ul className={"mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white lg:mb-0 " + (mobileDetail ? "hidden lg:block" : "")}>
             {spaces.map((s) => {
@@ -725,6 +771,7 @@ export function SpacesClient({
             })()}
           </div>
         </div>
+        </>
       )}
 
       <LimitWallModal
