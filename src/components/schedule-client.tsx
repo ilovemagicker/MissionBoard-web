@@ -642,7 +642,11 @@ export function ScheduleClient({
         textColor: templateForm.textColor,
       };
       const result = templateForm.id
-        ? await updateShiftTemplateAction({ id: templateForm.id, ...payload })
+        ? await updateShiftTemplateAction({
+            id: templateForm.id,
+            ...payload,
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          })
         : await createShiftTemplateAction({ spaceId, ...payload });
       if (result && "error" in result && result.error) {
         setError(result.error);

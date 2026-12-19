@@ -5,6 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config";
 import { formatError } from "@/lib/errors";
 import { appliedRangeOnDay } from "@/lib/shift-templates";
+import {
+  appearanceFromTemplate,
+  isValidTimeZone,
+  patchesForUneditedLinkedShifts,
+  type LinkedShiftRow,
+} from "@/lib/template-linked-shift-sync";
 
 async function requireAuthedClient() {
   if (!isSupabaseConfigured()) throw new Error("Supabase not configured");
@@ -127,24 +133,93 @@ export async function updateShiftTemplateAction(input: {
   defaultEndMinutes: number;
   color: string;
   textColor: string;
+  /**
+   * IANA time zone of the editor's device (e.g. "Asia/Hong_Kong"). Used to place template
+   * minutes on each linked shift's start day. Falls back to the server zone when missing.
+   */
+  timeZone?: string;
 }) {
   try {
     const { supabase } = await requireAuthedClient();
     const name = input.name.trim();
     if (!name) throw new Error("Name is required");
-    const { error } = await supabase
+    const next = {
+      name,
+      default_start_minutes: clampMinutes(input.defaultStartMinutes),
+      default_end_minutes: clampMinutes(input.defaultEndMinutes),
+      color: input.color || "#3B82F6",
+      text_color: input.textColor || "#FFFFFF",
+    };
+
+    // Snapshot before the update, to tell unedited linked shifts from customised ones.
+    const { data: before, error: beforeError } = await supabase
       .from("shift_templates")
-      .update({
-        name,
-        default_start_minutes: clampMinutes(input.defaultStartMinutes),
-        default_end_minutes: clampMinutes(input.defaultEndMinutes),
-        color: input.color || "#3B82F6",
-        text_color: input.textColor || "#FFFFFF",
-      })
-      .eq("id", input.id);
+      .select(
+        "id,space_id,name,default_start_minutes,default_end_minutes,color,text_color"
+      )
+      .eq("id", input.id)
+      .maybeSingle();
+    if (beforeError) throw beforeError;
+
+    const { data: updatedRows, error } = await supabase
+      .from("shift_templates")
+      .update(next)
+      .eq("id", input.id)
+      .select("id");
     if (error) throw error;
+    if (!updatedRows || updatedRows.length === 0) {
+      throw new Error("Template not found or not editable");
+    }
+
+    let syncedShifts = 0;
+    if (before) {
+      const tz = isValidTimeZone(input.timeZone) ? input.timeZone : undefined;
+      const oldAppearance = appearanceFromTemplate(before);
+      const newAppearance = appearanceFromTemplate(next);
+      const linked: LinkedShiftRow[] = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error: shiftsError } = await supabase
+          .from("shifts")
+          .select(
+            "id,user_id,start_at,end_at,title,note,color,text_color,template_id,status"
+          )
+          .eq("space_id", before.space_id as string)
+          .eq("template_id", input.id)
+          .eq("status", "scheduled")
+          .order("start_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (shiftsError) throw shiftsError;
+        const rows = (data ?? []) as LinkedShiftRow[];
+        linked.push(...rows);
+        if (rows.length < pageSize) break;
+      }
+      const patches = patchesForUneditedLinkedShifts(
+        linked,
+        input.id,
+        oldAppearance,
+        newAppearance,
+        tz
+      );
+      for (const patch of patches) {
+        const { error: patchError } = await supabase
+          .from("shifts")
+          .update({
+            start_at: patch.start_at,
+            end_at: patch.end_at,
+            title: patch.title,
+            color: patch.color,
+            text_color: patch.text_color,
+          })
+          .eq("id", patch.id)
+          .eq("status", "scheduled");
+        if (patchError) throw patchError;
+        syncedShifts += 1;
+      }
+    }
     revalidateSchedule();
-    return { ok: true as const };
+    return { ok: true as const, syncedShifts };
   } catch (err) {
     return { error: formatError(err) };
   }
