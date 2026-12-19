@@ -16,6 +16,7 @@ import {
 import type { UserNotificationPreferencesRow } from "@/lib/types";
 import { listMcpTokensAction } from "@/app/actions/mcp-tokens";
 import { parseLinkErrorQuery } from "@/lib/link-google-errors";
+import { SettingsSections } from "@/components/settings-sections";
 
 export const dynamic = "force-dynamic";
 
@@ -162,69 +163,58 @@ export default async function SettingsPage({
         </p>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:items-start">
-        <nav className="mb-4 flex flex-wrap gap-1 lg:mb-0 lg:sticky lg:top-16 lg:flex-col">
-          {[
-            { id: "profile", label: t(locale, "profileSection") },
-            { id: "plan", label: t(locale, "monPlanQuotaTitle") },
-            { id: "notifications", label: t(locale, "notificationsSection") },
-            { id: "mcp", label: t(locale, "mcpSection") },
-            { id: "account", label: t(locale, "accountSection") },
-          ].map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="space-y-4">
-          <div id="profile">
-            <ProfilePanel
-              locale={locale}
-              displayName={displayName}
-              avatarUrl={avatarUrl}
-              email={user.email ?? null}
-              authProvider={authProvider}
-            />
-          </div>
-
-          <div id="plan">
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-              {t(locale, "monPlanQuotaTitle")}
-            </h2>
-            <PlanQuotaView
-              locale={locale}
-              spacesUsed={spacesUsed}
-              membersUsed={membersUsed}
-            />
-          </div>
-
-          <div id="notifications">
-            <NotificationPrefsPanel
-              locale={locale}
-              enabled={prefsSchemaOk}
-              prefs={prefs}
-            />
-          </div>
-
-          <div id="mcp">
-            <McpTokensPanel locale={locale} tokens={mcpTokens} />
-          </div>
-
-          <div id="account">
-            <AccountPanel
-              locale={locale}
-              identityProviders={identityProviders}
-              linkOk={linkOk}
-              linkError={linkError}
-            />
-          </div>
-        </div>
-      </div>
+      <SettingsSections
+        locale={locale}
+        panels={{
+          profile: (
+            <div id="profile">
+              <ProfilePanel
+                locale={locale}
+                displayName={displayName}
+                avatarUrl={avatarUrl}
+                email={user.email ?? null}
+                authProvider={authProvider}
+              />
+            </div>
+          ),
+          plan: (
+            <div id="plan">
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                {t(locale, "monPlanQuotaTitle")}
+              </h2>
+              <PlanQuotaView
+                locale={locale}
+                spacesUsed={spacesUsed}
+                membersUsed={membersUsed}
+              />
+            </div>
+          ),
+          notifications: (
+            <div id="notifications">
+              <NotificationPrefsPanel
+                locale={locale}
+                enabled={prefsSchemaOk}
+                prefs={prefs}
+              />
+            </div>
+          ),
+          mcp: (
+            <div id="mcp">
+              <McpTokensPanel locale={locale} tokens={mcpTokens} />
+            </div>
+          ),
+          account: (
+            <div id="account">
+              <AccountPanel
+                locale={locale}
+                identityProviders={identityProviders}
+                linkOk={linkOk}
+                linkError={linkError}
+              />
+            </div>
+          ),
+        }}
+      />
     </AppShell>
   );
 }

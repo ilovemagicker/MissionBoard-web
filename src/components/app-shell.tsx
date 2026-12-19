@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CommandPalette } from "@/components/command-palette";
 import { EntitlementsProvider } from "@/components/entitlements-provider";
 import { HeaderPlanBadge } from "@/components/monetization/header-plan-badge";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { SpaceSwitcher } from "@/components/space-switcher";
+import { ThemeProvider } from "@/components/theme-provider";
 import { UserMenu } from "@/components/user-menu";
 import { ACTIVITY_UNREAD_PREFIX } from "@/lib/activity-unread";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -37,21 +39,8 @@ function IconMissions({ className }: { className?: string }) {
 function IconSchedule({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect
-        x="3"
-        y="5"
-        width="18"
-        height="16"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path
-        d="M3 10h18M8 3v4M16 3v4"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -87,25 +76,7 @@ function IconMe({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
       <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M5 19.5c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function IconMenu({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 7h16M4 12h16M4 17h16"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <path d="M5 19.5c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -113,13 +84,16 @@ function IconMenu({ className }: { className?: string }) {
 function IconCollapse({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M15 6l-6 6 6 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconSearch({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M16.5 16.5L21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -140,7 +114,6 @@ export function AppShell({
   nav: NavId;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [activityUnread, setActivityUnread] = useState(false);
 
   useEffect(() => {
@@ -237,14 +210,22 @@ export function AppShell({
     { id: "settings", href: "/app/settings", key: "meTitle", icon: IconMe },
   ];
 
+  const bottom: typeof primary = [
+    { id: "missions", href: "/app/missions", key: "bottomNavMissions", icon: IconMissions },
+    { id: "schedule", href: "/app/schedule", key: "bottomNavSchedule", icon: IconSchedule },
+    { id: "activity", href: "/app/activity", key: "bottomNavActivity", icon: IconActivity },
+    { id: "settings", href: "/app/settings", key: "bottomNavMe", icon: IconMe },
+  ];
+
   function isActive(id: NavId) {
     if (id === "missions") return nav === "missions" || nav === "calendar";
+    if (id === "settings") return nav === "settings" || nav === "spaces";
     return nav === id;
   }
 
   function navLink(
     item: (typeof primary)[number],
-    opts: { collapsedView: boolean; onNavigate?: () => void }
+    opts: { collapsedView: boolean }
   ) {
     const active = isActive(item.id);
     const Icon = item.icon;
@@ -253,13 +234,12 @@ export function AppShell({
         key={item.id}
         href={item.href}
         title={t(locale, item.key)}
-        onClick={opts.onNavigate}
         className={`group relative flex items-center gap-2.5 rounded-md text-sm font-medium transition-colors ${
           opts.collapsedView ? "justify-center px-2 py-2" : "px-3 py-2"
         } ${
           active
             ? "bg-brand/10 text-brand"
-            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
         }`}
       >
         {active && (
@@ -271,7 +251,7 @@ export function AppShell({
         <span className="relative shrink-0">
           <Icon className="h-4 w-4" />
           {item.id === "activity" && activityUnread ? (
-            <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-brand ring-2 ring-white" />
+            <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900" />
           ) : null}
         </span>
         {!opts.collapsedView && (
@@ -286,13 +266,10 @@ export function AppShell({
     );
   }
 
-  const sidebarInner = (opts: {
-    collapsedView: boolean;
-    onNavigate?: () => void;
-  }) => (
+  const sidebarInner = (opts: { collapsedView: boolean }) => (
     <div className="flex h-full flex-col">
       <div
-        className={`flex h-12 shrink-0 items-center border-b border-slate-200/80 ${
+        className={`flex h-12 shrink-0 items-center border-b border-slate-200/80 dark:border-slate-700 ${
           opts.collapsedView ? "justify-center px-2" : "justify-between gap-2 px-3"
         }`}
       >
@@ -300,113 +277,116 @@ export function AppShell({
           <Link
             href="/app/missions"
             className="truncate text-sm font-semibold text-brand"
-            onClick={opts.onNavigate}
           >
             {t(locale, "appName")}
           </Link>
         )}
-        {!opts.onNavigate && (
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title="⌘B"
-          >
-            <IconCollapse
-              className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`}
-            />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title="⌘B"
+        >
+          <IconCollapse
+            className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`}
+          />
+        </button>
       </div>
 
       <nav className="flex flex-1 flex-col gap-0.5 p-2">
         {primary.map((item) => navLink(item, opts))}
-        <div className="my-2 border-t border-slate-200/80" />
+        <div className="my-2 border-t border-slate-200/80 dark:border-slate-700" />
         {secondary.map((item) => navLink(item, opts))}
       </nav>
     </div>
   );
 
   return (
-    <EntitlementsProvider>
-      <OnboardingTour locale={locale} />
-      <div className="flex min-h-screen bg-[var(--background)]">
-        {/* Desktop sidebar */}
-        <aside
-          className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white lg:flex lg:flex-col ${
-            collapsed ? "w-16" : "w-60"
-          }`}
-        >
-          {sidebarInner({ collapsedView: collapsed })}
-        </aside>
+    <ThemeProvider>
+      <EntitlementsProvider>
+        <OnboardingTour locale={locale} />
+        <CommandPalette locale={locale} spaceId={activeSpaceId} />
+        <div className="flex min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+          {/* Desktop sidebar */}
+          <aside
+            className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white dark:border-slate-700 dark:bg-slate-950 lg:flex lg:flex-col ${
+              collapsed ? "w-16" : "w-60"
+            }`}
+          >
+            {sidebarInner({ collapsedView: collapsed })}
+          </aside>
 
-        {/* Mobile drawer */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <button
-              type="button"
-              className="absolute inset-0 bg-slate-900/40"
-              aria-label="Close menu"
-              onClick={() => setMobileOpen(false)}
-            />
-            <aside className="absolute left-0 top-0 flex h-full w-60 flex-col bg-white shadow-xl">
-              {sidebarInner({
-                collapsedView: false,
-                onNavigate: () => setMobileOpen(false),
-              })}
-            </aside>
-          </div>
-        )}
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-3 sm:px-5">
-            <button
-              type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-            >
-              <IconMenu className="h-5 w-5" />
-            </button>
-
-            <Link
-              href="/app/missions"
-              className="truncate text-sm font-semibold text-brand lg:hidden"
-            >
-              {t(locale, "appName")}
-            </Link>
-            {collapsed && (
-              <Link
-                href="/app/missions"
-                className="hidden truncate text-sm font-semibold text-brand lg:inline"
-              >
-                {t(locale, "appName")}
-              </Link>
-            )}
-
-            <div className="hidden items-center gap-2 sm:flex">
-              <HeaderPlanBadge locale={locale} />
-            </div>
-
-            <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-3 sm:px-5 dark:border-slate-700 dark:bg-slate-950">
               <SpaceSwitcher
                 spaces={spaces}
                 activeSpaceId={activeSpaceId}
                 label={t(locale, "activeSpace")}
+                locale={locale}
               />
-              <div className="sm:hidden">
+
+              <div className="hidden items-center gap-2 sm:flex">
                 <HeaderPlanBadge locale={locale} />
               </div>
-              <UserMenu locale={locale} email={email} />
-            </div>
-          </header>
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-            {children}
-          </main>
+              <div className="ml-auto flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.dispatchEvent(new Event("mb-open-cmdk"));
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                  title="⌘K"
+                  aria-label={t(locale, "commandPaletteTitle")}
+                >
+                  <IconSearch className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">⌘K</span>
+                </button>
+                <div className="sm:hidden">
+                  <HeaderPlanBadge locale={locale} />
+                </div>
+                <UserMenu locale={locale} email={email} />
+              </div>
+            </header>
+
+            <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-6">
+              {children}
+            </main>
+
+            {/* Narrow bottom nav */}
+            <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:hidden"
+              style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+            >
+              <div className="mx-auto grid h-14 max-w-[1440px] grid-cols-4">
+                {bottom.map((item) => {
+                  const active = isActive(item.id);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                        active
+                          ? "text-brand"
+                          : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      <span className="relative">
+                        <Icon className="h-5 w-5" />
+                        {item.id === "activity" && activityUnread ? (
+                          <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-brand" />
+                        ) : null}
+                      </span>
+                      <span>{t(locale, item.key)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
         </div>
-      </div>
-    </EntitlementsProvider>
+      </EntitlementsProvider>
+    </ThemeProvider>
   );
 }

@@ -92,7 +92,7 @@ export function ScheduleSharePanel({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl"
+        className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

@@ -163,7 +163,7 @@ export function ScheduleLeavePanel({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h3 className="text-lg font-bold text-slate-900">
             {t(locale, "scheduleLeaveTitle")}
@@ -260,7 +260,7 @@ export function ScheduleLeavePanel({
 
       {editor ? (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
             <h4 className="text-lg font-bold text-slate-900">
               {editor.id
                 ? t(locale, "scheduleLeaveEdit")
@@ -343,7 +343,7 @@ export function ScheduleLeavePanel({
 
       {confirmDeleteId ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
             <p className="text-sm text-slate-800">
               {t(locale, "scheduleLeaveDeleteConfirm")}
             </p>

@@ -35,7 +35,7 @@ import {
 } from "@/lib/calendar";
 import { formatYm, parseYm } from "@/lib/deep-links";
 import { dateLocale } from "@/lib/format";
-import { t, weekdaysMonFirst } from "@/lib/i18n";
+import { t, weekdaysMonFirst, tf } from "@/lib/i18n";
 import {
   formatMinutesLabel,
   minutesToTimeInput,
@@ -257,6 +257,9 @@ export function ScheduleClient({
   const [confirmDeleteTemplateId, setConfirmDeleteTemplateId] = useState<
     string | null
   >(null);
+
+  const [templateSyncConfirm, setTemplateSyncConfirm] = useState(false);
+  const [templateSyncInfo, setTemplateSyncInfo] = useState<string | null>(null);
 
   const isAdmin = isAdminLike(members, currentUserId);
   const isEditor = isSpaceEditor(members, currentUserId);
@@ -630,9 +633,28 @@ export function ScheduleClient({
     });
   }
 
-  function submitTemplateForm() {
+  function appearanceChangedForEdit() {
+    if (!templateForm?.id) return false;
+    const original = templates.find((t) => t.id === templateForm.id);
+    if (!original) return true;
+    return (
+      original.name !== templateForm.name ||
+      original.default_start_minutes !== timeInputToMinutes(templateForm.startTime) ||
+      original.default_end_minutes !== timeInputToMinutes(templateForm.endTime) ||
+      (original.color || "") !== templateForm.color ||
+      (original.text_color || "") !== templateForm.textColor
+    );
+  }
+
+  function submitTemplateForm(opts?: { confirmed?: boolean }) {
     if (!templateForm) return;
+    if (templateForm.id && appearanceChangedForEdit() && !opts?.confirmed) {
+      setTemplateSyncConfirm(true);
+      return;
+    }
+    setTemplateSyncConfirm(false);
     setError(null);
+    setTemplateSyncInfo(null);
     startTransition(async () => {
       const payload = {
         name: templateForm.name,
@@ -651,6 +673,14 @@ export function ScheduleClient({
       if (result && "error" in result && result.error) {
         setError(result.error);
         return;
+      }
+      if (templateForm.id && result && "syncedShifts" in result) {
+        const n = Number(result.syncedShifts ?? 0);
+        setTemplateSyncInfo(
+          n > 0
+            ? tf(locale, "templateSyncedWithCount", { count: n })
+            : t(locale, "templateSyncedNone")
+        );
       }
       setTemplateForm(null);
       router.refresh();
@@ -954,7 +984,7 @@ export function ScheduleClient({
       </div>
 
       {paintMode ? (
-        <div className="rounded-3xl bg-violet-50 p-4 shadow-sm ring-1 ring-violet-200 sm:p-5">
+        <div className="rounded-lg bg-violet-50 p-4 shadow-sm ring-1 ring-violet-200 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-violet-900">
@@ -1110,6 +1140,7 @@ export function ScheduleClient({
         </p>
       ) : null}
 
+      <div className={"flex flex-col gap-4 " + (viewMode === "month" ? "lg:flex-row lg:items-start" : "")}>
       <div
         className={`rounded-lg border bg-white p-3 sm:p-4 ${
           paintMode ? "border-violet-300" : "border-slate-200"
@@ -1204,7 +1235,7 @@ export function ScheduleClient({
             onThisWeek={goThisWeek}
           />
         ) : (
-          <>
+          <div className="lg:min-w-0 lg:flex-1">
             <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400">
               {weekdays.map((w) => (
                 <div key={w} className="py-1">
@@ -1260,12 +1291,12 @@ export function ScheduleClient({
                 );
               })}
             </div>
-          </>
+          </div>
         )}
       </div>
 
       {!paintMode ? (
-        <section className="space-y-3">
+        <section className={"space-y-3 " + (viewMode === "month" ? "lg:w-[320px] lg:shrink-0" : "")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-700">{dayHeading}</h2>
             <div className="flex flex-wrap gap-3">
@@ -1453,7 +1484,7 @@ export function ScheduleClient({
             )}
           </div>
 
-          <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-orange-100 sm:p-5">
+          <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-orange-100 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wide text-orange-700">
                 {t(locale, "scheduleLeaveOnDay")}
@@ -1501,7 +1532,7 @@ export function ScheduleClient({
 
       {form ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
             <h3 className="text-lg font-bold text-slate-900">
               {form.id ? t(locale, "scheduleEdit") : t(locale, "scheduleAdd")}
             </h3>
@@ -1638,7 +1669,7 @@ export function ScheduleClient({
 
       {confirmDeleteId ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
             <p className="text-sm font-semibold text-slate-800">
               {t(locale, "scheduleDeleteConfirm")}
             </p>
@@ -1663,9 +1694,10 @@ export function ScheduleClient({
         </div>
       ) : null}
 
+      </div>
       {showTemplates ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl bg-white shadow-xl">
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {t(locale, "scheduleTemplatesTitle")}
@@ -1778,7 +1810,7 @@ export function ScheduleClient({
 
       {showApply ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-white shadow-xl">
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-lg bg-white shadow-xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {t(locale, "scheduleApplyTemplate")}
@@ -1877,14 +1909,19 @@ export function ScheduleClient({
 
       {templateForm ? (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
             <h3 className="text-lg font-bold text-slate-900">
               {templateForm.id
                 ? t(locale, "scheduleTemplateEdit")
                 : t(locale, "scheduleTemplateAdd")}
             </h3>
             <div className="mt-4 space-y-3">
-              <label className="block text-xs font-semibold text-slate-500">
+                          {templateForm.id ? (
+              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+                {t(locale, "templateSyncNotice")}
+              </p>
+            ) : null}
+<label className="block text-xs font-semibold text-slate-500">
                 {t(locale, "scheduleTemplateName")}
                 <input
                   type="text"
@@ -1967,7 +2004,7 @@ export function ScheduleClient({
               </button>
               <button
                 type="button"
-                onClick={submitTemplateForm}
+                onClick={() => submitTemplateForm()}
                 disabled={pending || !templateForm.name.trim()}
                 className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-60"
               >
@@ -1978,9 +2015,35 @@ export function ScheduleClient({
         </div>
       ) : null}
 
+      
+      {templateSyncConfirm && templateForm && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center">
+          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl dark:bg-slate-900">
+            <h2 className="text-base font-semibold">{t(locale, "templateSyncConfirmTitle")}</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              {t(locale, "templateSyncConfirmBody")}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setTemplateSyncConfirm(false)} className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600">
+                {t(locale, "cancel")}
+              </button>
+              <button type="button" onClick={() => submitTemplateForm({ confirmed: true })} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white">
+                {t(locale, "templateSyncConfirmSave")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {templateSyncInfo && (
+        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg lg:bottom-6">
+          {templateSyncInfo}
+          <button type="button" className="ml-3 underline" onClick={() => setTemplateSyncInfo(null)}>OK</button>
+        </div>
+      )}
+
       {confirmDeleteTemplateId ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
             <p className="text-sm font-semibold text-slate-800">
               {t(locale, "scheduleTemplateDeleteConfirm")}
             </p>

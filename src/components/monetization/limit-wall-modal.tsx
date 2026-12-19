@@ -57,7 +57,7 @@ export function LimitWallModal({
         onClick={onClose}
       >
         <div
-          className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200"
+          className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl ring-1 ring-slate-200"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mb-3 flex items-center gap-2">

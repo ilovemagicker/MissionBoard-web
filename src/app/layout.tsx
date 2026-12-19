@@ -42,6 +42,9 @@ export const metadata: Metadata = {
   },
 };
 
+const themeBoot =
+  '(function(){try{var p=localStorage.getItem("mb_theme")||"system";var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.theme=d?"dark":"light";}catch(e){}})();';
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -50,6 +53,9 @@ export default async function RootLayout({
   const locale = await getLocale();
   return (
     <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
       <body className="min-h-screen antialiased">
         <OfflineBanner locale={locale} />
         {children}

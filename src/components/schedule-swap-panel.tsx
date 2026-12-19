@@ -407,7 +407,7 @@ export function ScheduleSwapInbox({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h3 className="text-lg font-bold text-slate-900">
             {t(locale, "scheduleSwapTitle")}
@@ -633,7 +633,7 @@ export function ScheduleSwapRequestSheet({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
         <h3 className="text-lg font-bold text-slate-900">
           {t(locale, "scheduleSwapRequestTitle")}
         </h3>

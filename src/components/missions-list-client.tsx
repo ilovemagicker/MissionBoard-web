@@ -288,8 +288,39 @@ export function MissionsListClient({
           </Link>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="min-w-[640px] w-full border-collapse text-left text-sm">
+        <>
+        <div className="space-y-0 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 lg:hidden">
+          {filtered.map((m) => {
+            const due = formatDue(m.due_date);
+            const sc = stepCounts[m.id] ?? { done: 0, total: 0 };
+            return (
+              <Link
+                key={"m-" + m.id}
+                href={"/app/missions/" + m.id}
+                className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <MissionFlagIconView flagIcon={m.flag_icon} size={20} />
+                    <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{m.title}</span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    <span className={due.overdue ? "text-red-600" : due.dueToday ? "text-amber-700" : ""}>
+                      {due.dueToday ? t(locale, "today") : due.text}
+                    </span>
+                    {sc.total > 0 ? " · " + t(locale, "steps") + " " + sc.done + "/" + sc.total : ""}
+                    {m.priority ? " · " + priorityLabel(locale, m.priority) : ""}
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs font-medium text-slate-500">
+                  {statusLabel(locale, m.status)}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+        <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 lg:block">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-3 py-2 font-semibold">{t(locale, "title")}</th>
@@ -400,6 +431,7 @@ export function MissionsListClient({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
