@@ -874,6 +874,7 @@ export function MissionDetailClient({
               {mission.start_date && mission.due_date ? " · " : ""}
               {mission.due_date ? `${t(locale, "dueDate")}: ${mission.due_date}` : ""}
             </p>
+            <div className="lg:hidden">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -889,6 +890,7 @@ export function MissionDetailClient({
               >
                 {t(locale, "workers")} · {workers.length}
               </button>
+            </div>
             </div>
       </section>
       <section className="order-4 lg:order-2 rounded-lg border border-slate-200 bg-white p-5">
@@ -1068,6 +1070,25 @@ export function MissionDetailClient({
         isArchived={isArchived}
       />
       </div>
+
+      <section className="order-8 hidden rounded-lg border border-slate-200 bg-white p-4 lg:order-6 lg:block">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPanel("readers")}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                {t(locale, "readers")} · {readers.length}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanel("workers")}
+                className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+              >
+                {t(locale, "workers")} · {workers.length}
+              </button>
+            </div>
+      </section>
 
         </aside>
       </div>

@@ -23,6 +23,7 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [messageKind, setMessageKind] = useState<"error" | "success">("error");
   const [message, setMessage] = useState<string | null>(
     authError === "auth"
       ? t(locale, "loginFailed")
@@ -44,6 +45,7 @@ export function LoginForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setMessage(null);
+      setMessageKind("error");
     if (!isSupabaseConfigured()) {
       setMessage(t(locale, "envMissing"));
       return;
@@ -74,6 +76,7 @@ export function LoginForm({
           window.location.href = safeNext;
           return;
         }
+        setMessageKind("success");
         setMessage(t(locale, "signupSuccessVerify"));
         setMode("signin");
       }
@@ -86,6 +89,7 @@ export function LoginForm({
 
   async function onGoogleSignIn() {
     setMessage(null);
+      setMessageKind("error");
     if (!isSupabaseConfigured()) {
       setMessage(t(locale, "envMissing"));
       return;
@@ -167,7 +171,15 @@ export function LoginForm({
           )}
 
           {message && (
-            <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p
+              role={messageKind === "success" ? "status" : "alert"}
+              className={
+                "mt-4 rounded-md border px-3 py-2 text-sm " +
+                (messageKind === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-red-200 bg-red-50 text-red-700")
+              }
+            >
               {message}
             </p>
           )}

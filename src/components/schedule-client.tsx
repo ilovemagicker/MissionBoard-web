@@ -670,6 +670,12 @@ export function ScheduleClient({
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           })
         : await createShiftTemplateAction({ spaceId, ...payload });
+      if (result && "syncPartial" in result && result.syncPartial) {
+        setTemplateForm(null);
+        setError(t(locale, "templateSyncPartialError"));
+        router.refresh();
+        return;
+      }
       if (result && "error" in result && result.error) {
         setError(result.error);
         return;

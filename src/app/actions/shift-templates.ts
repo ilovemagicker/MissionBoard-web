@@ -172,6 +172,7 @@ export async function updateShiftTemplateAction(input: {
     }
 
     let syncedShifts = 0;
+    try {
     if (before) {
       const tz = isValidTimeZone(input.timeZone) ? input.timeZone : undefined;
       const oldAppearance = appearanceFromTemplate(before);
@@ -217,6 +218,11 @@ export async function updateShiftTemplateAction(input: {
         if (patchError) throw patchError;
         syncedShifts += 1;
       }
+    }
+    } catch {
+      // Template itself was saved; only reading/updating applied shifts failed.
+      revalidateSchedule();
+      return { error: "sync_partial" as const, syncPartial: true as const };
     }
     revalidateSchedule();
     return { ok: true as const, syncedShifts };

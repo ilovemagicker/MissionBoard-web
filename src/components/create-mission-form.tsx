@@ -87,7 +87,7 @@ export function CreateMissionForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="mx-auto w-full max-w-[720px] space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+      className="w-full max-w-[720px] space-y-4 rounded-lg border border-slate-200 bg-white p-5 max-lg:pb-20 dark:border-slate-700 dark:bg-slate-900"
     >
       {error && (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
@@ -441,11 +441,11 @@ export function CreateMissionForm({
       </div>
       )}
 
-      <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex justify-end border-t border-slate-200 bg-white/95 px-4 py-2 backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:border-t lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-4 lg:backdrop-blur-none">
         <button
           type="submit"
           disabled={pending || (repeat && frequency === "weekly" && weekdays.length === 0)}
-          className="inline-flex h-10 min-w-[7rem] items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-50 sm:h-9"
+          className="inline-flex h-11 min-w-[7rem] items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-50 lg:h-9"
         >
           {pending ? t(locale, "loading") : t(locale, "create")}
         </button>
