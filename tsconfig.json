@@ -37,6 +37,7 @@
     "**/*.mts"
   ],
   "exclude": [
+    "**/*.test.ts",
     "node_modules",
     "supabase/functions",
     "**/*.test.ts"
