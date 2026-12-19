@@ -855,7 +855,7 @@ export function ScheduleClient({
             <button
               type="button"
               onClick={() => openCreate()}
-              className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand/90"
+              className="hidden lg:inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand/90"
             >
               + {t(locale, "scheduleAdd")}
             </button>
@@ -884,6 +884,17 @@ export function ScheduleClient({
                 >
                   {isEditor ? (
                     <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 lg:hidden"
+                        onClick={() => {
+                          openCreate();
+                          setToolsOpen(false);
+                        }}
+                      >
+                        + {t(locale, "scheduleAdd")}
+                      </button>
                       <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         {t(locale, "scheduleToolsOps")}
                       </p>

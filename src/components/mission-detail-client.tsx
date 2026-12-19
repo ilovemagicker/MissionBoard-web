@@ -118,6 +118,8 @@ export function MissionDetailClient({
   const [panel, setPanel] = useState<PeoplePanel>(null);
   const [showFlagPicker, setShowFlagPicker] = useState(false);
   const [checklistNotice, setChecklistNotice] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [narrowRestOpen, setNarrowRestOpen] = useState(false);
   const [checklistPreviewOpen, setChecklistPreviewOpen] = useState(false);
   const [editingMeta, setEditingMeta] = useState(false);
   const [editTitle, setEditTitle] = useState(mission.title);
@@ -253,9 +255,9 @@ export function MissionDetailClient({
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
-        <div className="space-y-4">
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <div className="contents lg:col-start-1 lg:flex lg:flex-col lg:gap-4">
+      <section className="order-1 lg:order-1 rounded-lg border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
@@ -295,6 +297,43 @@ export function MissionDetailClient({
                   {t(locale, "editTitleDescription")}
                 </button>
               )}
+              <span className="ml-auto flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={onDelete}
+                  className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                >
+                  {t(locale, "delete")}
+                </button>
+                <span className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={moreOpen}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
+                  >
+                    ⋯
+                  </button>
+                  {moreOpen && (
+                    <span role="menu" className="absolute right-0 z-30 mt-1 block w-40 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={pending}
+                        onClick={() => {
+                          setMoreOpen(false);
+                          onArchiveToggle();
+                        }}
+                        className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        {isArchived ? t(locale, "unarchive") : t(locale, "archive")}
+                      </button>
+                    </span>
+                  )}
+                </span>
+              </span>
             </div>
             {!editingMeta ? (
               mission.description ? (
@@ -347,33 +386,6 @@ export function MissionDetailClient({
             {checklistNotice && (
               <p className="mt-1 text-xs text-emerald-700">{checklistNotice}</p>
             )}
-            <p className="mt-2 text-xs text-slate-500">
-              {mission.start_date
-                ? `${t(locale, "startDate")}: ${mission.start_date}${
-                    mission.start_time_minutes != null
-                      ? ` ${String(Math.floor(mission.start_time_minutes / 60)).padStart(2, "0")}:${String(mission.start_time_minutes % 60).padStart(2, "0")}`
-                      : ""
-                  }`
-                : ""}
-              {mission.start_date && mission.due_date ? " · " : ""}
-              {mission.due_date ? `${t(locale, "dueDate")}: ${mission.due_date}` : ""}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setPanel("readers")}
-                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
-              >
-                {t(locale, "readers")} · {readers.length}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPanel("workers")}
-                className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-              >
-                {t(locale, "workers")} · {workers.length}
-              </button>
-            </div>
             <div className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-slate-800">
@@ -406,58 +418,10 @@ export function MissionDetailClient({
               )}
             </div>
           </div>
-          <div className="flex flex-col gap-2">
-            <select
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium"
-              value={mission.status}
-              disabled={pending}
-              onChange={(e) =>
-                run(() =>
-                  updateMissionStatusAction(
-                    mission.id,
-                    e.target.value as MissionStatus
-                  )
-                )
-              }
-            >
-              {(["todo", "inProgress", "done"] as MissionStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(locale, s)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => run(() => toggleWorkingAction(mission.id, !isWorking))}
-              className={`rounded-xl px-3 py-2 text-sm font-semibold ${
-                isWorking
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-slate-100 text-slate-700"
-              }`}
-            >
-              {isWorking ? t(locale, "stopWorking") : t(locale, "working")}
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onArchiveToggle}
-              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700"
-            >
-              {isArchived ? t(locale, "unarchive") : t(locale, "archive")}
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onDelete}
-              className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
-            >
-              {t(locale, "delete")}
-            </button>
-          </div>
         </div>
       </section>
 
+      <div className={"order-7 lg:order-2 " + (narrowRestOpen ? "" : "hidden lg:block")}>
       <MissionAnnouncementsPanel
         locale={locale}
         missionId={mission.id}
@@ -474,8 +438,9 @@ export function MissionDetailClient({
         enabled={pollsEnabled}
         isArchived={isArchived}
       />
+      </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <section className="order-3 lg:order-3 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500">
           {t(locale, "steps")}
         </h2>
@@ -823,7 +788,8 @@ export function MissionDetailClient({
         </form>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+
+      <section className="order-5 lg:order-4 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-4 text-sm font-semibold tracking-wide text-slate-500">
           {t(locale, "comments")}
         </h2>
@@ -862,34 +828,70 @@ export function MissionDetailClient({
       </section>
 
         </div>
-        <aside className="mt-4 space-y-4 lg:mt-0 lg:sticky lg:top-16">
-      <MissionPollsPanel
-        locale={locale}
-        missionId={mission.id}
-        polls={polls}
-        options={pollOptions}
-        votes={pollVotes}
-        results={pollResults}
-        profiles={profiles}
-        userId={userId}
-        canVote={isSpaceEditor && !isArchived}
-        canClose={(p) =>
-          p.created_by === userId || isDecisionMaker || isAdminLike
-        }
-        canDelete={(p) => p.created_by === userId || isAdminLike}
-        enabled={pollsEnabled}
-        isArchived={isArchived}
-      />
-
-      <MissionStartReminderPanel
-        locale={locale}
-        mission={mission}
-        enabled={startReminderEnabled}
-        canEdit={canEditMeta}
-        isArchived={isArchived}
-      />
-
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+        <aside className="contents lg:col-start-2 lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-16">
+      <section className="order-4 lg:order-1 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium"
+              value={mission.status}
+              disabled={pending}
+              onChange={(e) =>
+                run(() =>
+                  updateMissionStatusAction(
+                    mission.id,
+                    e.target.value as MissionStatus
+                  )
+                )
+              }
+            >
+              {(["todo", "inProgress", "done"] as MissionStatus[]).map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(locale, s)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => toggleWorkingAction(mission.id, !isWorking))}
+              className={`rounded-xl px-3 py-2 text-sm font-semibold ${
+                isWorking
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-slate-100 text-slate-700"
+              }`}
+            >
+              {isWorking ? t(locale, "stopWorking") : t(locale, "working")}
+            </button>
+        </div>
+            <p className="text-xs text-slate-500">
+              {mission.start_date
+                ? `${t(locale, "startDate")}: ${mission.start_date}${
+                    mission.start_time_minutes != null
+                      ? ` ${String(Math.floor(mission.start_time_minutes / 60)).padStart(2, "0")}:${String(mission.start_time_minutes % 60).padStart(2, "0")}`
+                      : ""
+                  }`
+                : ""}
+              {mission.start_date && mission.due_date ? " · " : ""}
+              {mission.due_date ? `${t(locale, "dueDate")}: ${mission.due_date}` : ""}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPanel("readers")}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                {t(locale, "readers")} · {readers.length}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanel("workers")}
+                className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+              >
+                {t(locale, "workers")} · {workers.length}
+              </button>
+            </div>
+      </section>
+      <section className="order-4 lg:order-2 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate-500">
           {t(locale, "priorityDecisionSection")}
         </h2>
@@ -1010,6 +1012,29 @@ export function MissionDetailClient({
         )}
       </section>
 
+      <button
+        type="button"
+        onClick={() => setNarrowRestOpen((v) => !v)}
+        aria-expanded={narrowRestOpen}
+        className="order-6 flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 lg:hidden"
+      >
+        <span>{t(locale, "detailMoreAttributes")}</span>
+        <span aria-hidden>{narrowRestOpen ? "−" : "+"}</span>
+      </button>
+
+      <div className={"order-7 lg:order-3 " + (narrowRestOpen ? "" : "hidden lg:block")}>
+      <MissionStartReminderPanel
+        locale={locale}
+        mission={mission}
+        enabled={startReminderEnabled}
+        canEdit={canEditMeta}
+        isArchived={isArchived}
+      />
+      </div>
+
+
+
+      <div className={"order-7 lg:order-4 " + (narrowRestOpen ? "" : "hidden lg:block")}>
       <MissionRecurrencePanel
         locale={locale}
         missionId={mission.id}
@@ -1023,6 +1048,26 @@ export function MissionDetailClient({
         canEdit={canEditMeta}
         isArchived={isArchived}
       />
+      </div>
+      <div className={"order-7 lg:order-5 " + (narrowRestOpen ? "" : "hidden lg:block")}>
+      <MissionPollsPanel
+        locale={locale}
+        missionId={mission.id}
+        polls={polls}
+        options={pollOptions}
+        votes={pollVotes}
+        results={pollResults}
+        profiles={profiles}
+        userId={userId}
+        canVote={isSpaceEditor && !isArchived}
+        canClose={(p) =>
+          p.created_by === userId || isDecisionMaker || isAdminLike
+        }
+        canDelete={(p) => p.created_by === userId || isAdminLike}
+        enabled={pollsEnabled}
+        isArchived={isArchived}
+      />
+      </div>
 
         </aside>
       </div>
