@@ -658,6 +658,10 @@ const dict = {
     flagIconSection: "圖示",
     flagIconChange: "更換",
     flagIconCollapse: "收起",
+    convertChecklistToSteps: "將清單轉成步驟",
+    convertChecklistToStepsHint: "說明裡有核取清單，可轉成可勾選的步驟。",
+    convertChecklistToStepsDone: "已新增 {count} 個步驟",
+    createChecklistWillBecomeSteps: "儲存後會把 {count} 個清單項目轉成步驟。",
   },
   en: {
     appName: "Work Assistants",
@@ -1297,6 +1301,10 @@ const dict = {
     flagIconSection: "Icon",
     flagIconChange: "Change",
     flagIconCollapse: "Collapse",
+    convertChecklistToSteps: "Turn checklist into steps",
+    convertChecklistToStepsHint: "A checklist in the description can be turned into checkable steps.",
+    convertChecklistToStepsDone: "Added {count} steps",
+    createChecklistWillBecomeSteps: "On save, {count} checklist items will become steps.",
   },
   ja: {
     appName: "Work Assistants",
@@ -1936,6 +1944,10 @@ const dict = {
     flagIconSection: "アイコン",
     flagIconChange: "変更",
     flagIconCollapse: "閉じる",
+    convertChecklistToSteps: "チェックリストをステップに変換",
+    convertChecklistToStepsHint: "説明のチェックリストを、タップして完了できるステップにできます。",
+    convertChecklistToStepsDone: "{count} 件のステップを追加しました",
+    createChecklistWillBecomeSteps: "保存すると、{count} 件のチェックリスト項目がステップになります。",
   },
   ko: {
     appName: "Work Assistants",
@@ -2575,6 +2587,10 @@ const dict = {
     flagIconSection: "아이콘",
     flagIconChange: "변경",
     flagIconCollapse: "접기",
+    convertChecklistToSteps: "체크리스트를 단계로 변환",
+    convertChecklistToStepsHint: "설명에 있는 체크리스트를 체크 가능한 단계로 바꿀 수 있습니다.",
+    convertChecklistToStepsDone: "단계 {count}개를 추가했습니다",
+    createChecklistWillBecomeSteps: "저장하면 체크리스트 항목 {count}개가 단계가 됩니다.",
   },
   "zh-Hans": {
     appName: "Work Assistants",
@@ -3214,6 +3230,10 @@ const dict = {
     flagIconSection: "图标",
     flagIconChange: "更换",
     flagIconCollapse: "收起",
+    convertChecklistToSteps: "将清单转成步骤",
+    convertChecklistToStepsHint: "说明里有勾选清单，可转成可勾选的步骤。",
+    convertChecklistToStepsDone: "已新增 {count} 个步骤",
+    createChecklistWillBecomeSteps: "保存后会把 {count} 个清单项目转成步骤。",
   },
 } as const;
 

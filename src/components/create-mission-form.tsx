@@ -3,7 +3,8 @@
 import { FormEvent, useMemo, useState, useTransition } from "react";
 import { createMissionAction } from "@/app/actions/missions";
 import { FlagIconPicker, DEFAULT_FLAG_ICON } from "@/components/flag-icon";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
+import { countDraftSteps, extractChecklist } from "@/lib/checklist-import";
 import { deviceTimezone } from "@/lib/start-reminder";
 import type { Locale, ProfileRow, RecurrenceFrequency } from "@/lib/types";
 
@@ -45,6 +46,11 @@ export function CreateMissionForm({
     "never"
   );
   const [flagIcon, setFlagIcon] = useState<string>(DEFAULT_FLAG_ICON);
+  const [description, setDescription] = useState("");
+  const pendingChecklistSteps = useMemo(
+    () => countDraftSteps(extractChecklist(description).steps),
+    [description]
+  );
 
   function toggleWeekday(iso: number) {
     setWeekdays((prev) =>
@@ -93,8 +99,15 @@ export function CreateMissionForm({
         <textarea
           name="description"
           rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
           className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand/30"
         />
+        {pendingChecklistSteps > 0 && (
+          <span className="mt-1 block text-xs text-slate-500">
+            {tf(locale, "createChecklistWillBecomeSteps", { count: pendingChecklistSteps })}
+          </span>
+        )}
       </label>
       <FlagIconPicker
         locale={locale}

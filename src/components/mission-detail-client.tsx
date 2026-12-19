@@ -8,6 +8,7 @@ import {
   archiveMissionAction,
   acceptStepClaimAction,
   assignStepAction,
+  convertDescriptionChecklistAction,
   cancelStepClaimAction,
   claimStepAction,
   declineStepClaimAction,
@@ -41,6 +42,7 @@ import {
   canOutdentStep,
   flattenStepTree,
 } from "@/lib/step-tree";
+import { countDraftSteps, extractChecklist } from "@/lib/checklist-import";
 import type {
   Locale,
   MissionAnnouncementRow,
@@ -114,6 +116,7 @@ export function MissionDetailClient({
   const [stepComments, setStepComments] = useState<Record<string, string>>({});
   const [panel, setPanel] = useState<PeoplePanel>(null);
   const [showFlagPicker, setShowFlagPicker] = useState(false);
+  const [checklistNotice, setChecklistNotice] = useState<string | null>(null);
   const treeRows = flattenStepTree(steps);
 
   function run(fn: () => Promise<{ error?: string; ok?: boolean } | void>) {
@@ -122,6 +125,24 @@ export function MissionDetailClient({
       const res = await fn();
       if (res && "error" in res && res.error) setError(res.error);
       else router.refresh();
+    });
+  }
+
+  const checklistStepCount = countDraftSteps(
+    extractChecklist(mission.description).steps
+  );
+
+  function onConvertChecklist() {
+    setChecklistNotice(null);
+    run(async () => {
+      const res = await convertDescriptionChecklistAction(mission.id);
+      const added = res.added ?? 0;
+      if (!res.error && added > 0) {
+        setChecklistNotice(
+          tf(locale, "convertChecklistToStepsDone", { count: added })
+        );
+      }
+      return res;
     });
   }
 
@@ -239,6 +260,20 @@ export function MissionDetailClient({
               <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
                 {mission.description}
               </p>
+            )}
+            {canEditMeta && !isArchived && checklistStepCount > 0 && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={onConvertChecklist}
+                title={t(locale, "convertChecklistToStepsHint")}
+                className="mt-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand hover:bg-brand/20 disabled:opacity-60"
+              >
+                ☑ {t(locale, "convertChecklistToSteps")}
+              </button>
+            )}
+            {checklistNotice && (
+              <p className="mt-1 text-xs text-emerald-700">{checklistNotice}</p>
             )}
             <p className="mt-2 text-xs text-slate-500">
               {mission.start_date

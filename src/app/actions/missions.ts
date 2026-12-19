@@ -13,6 +13,12 @@ import {
   DEFAULT_FLAG_ICON,
   isMissionFlagIconId,
 } from "@/lib/flag-icons";
+import { extractChecklist } from "@/lib/checklist-import";
+import {
+  countTopLevelSteps,
+  insertChecklistSteps,
+  stepTreeAvailable,
+} from "@/lib/checklist-steps-db";
 import type {
   MissionPriority,
   MissionStatus,
@@ -34,7 +40,11 @@ export async function createMissionAction(formData: FormData) {
     const { supabase, user } = await requireAuthedClient();
     const spaceId = String(formData.get("space_id") || "");
     const title = String(formData.get("title") || "").trim();
-    const description = String(formData.get("description") || "").trim();
+    const rawDescription = String(formData.get("description") || "").trim();
+    // Checklist pasted into the description becomes checkable steps (same as iOS #104 / Android #25).
+    const checklist = extractChecklist(rawDescription);
+    const hasChecklist = checklist.steps.length > 0;
+    const description = hasChecklist ? checklist.remainingDescription : rawDescription;
     const startDate = String(formData.get("start_date") || "") || null;
     const dueDate = String(formData.get("due_date") || "") || null;
     const priorityRaw = String(formData.get("priority") || "medium");
@@ -103,6 +113,23 @@ export async function createMissionAction(formData: FormData) {
     if (error) throw error;
     if (!data?.id) throw new Error("Failed to create mission");
 
+    if (hasChecklist) {
+      try {
+        const nested = await stepTreeAvailable(supabase);
+        await insertChecklistSteps(supabase, data.id, checklist.steps, {
+          nested,
+          topOrderOffset: 0,
+        });
+      } catch {
+        // Steps could not be written: put the checklist back into the description so
+        // nothing is lost (the detail page then offers "將清單轉成步驟").
+        await supabase
+          .from("missions")
+          .update({ description: rawDescription })
+          .eq("id", data.id);
+      }
+    }
+
     const recurrenceEnabled = String(formData.get("recurrence_enabled") || "") === "1";
     if (recurrenceEnabled) {
       await attachRecurrenceFromForm(supabase, user.id, spaceId, data.id, formData, startDate);
@@ -121,6 +148,58 @@ export async function createMissionAction(formData: FormData) {
     ) {
       throw err;
     }
+    return { error: formatError(err) };
+  }
+}
+
+/**
+ * Existing task: pull the checklist still in the description out into steps (appended
+ * after existing top-level steps) and leave the prose in the description.
+ */
+export async function convertDescriptionChecklistAction(missionId: string) {
+  try {
+    const { supabase } = await requireAuthedClient();
+    const { data: mission, error: loadErr } = await supabase
+      .from("missions")
+      .select("id,description")
+      .eq("id", missionId)
+      .maybeSingle();
+    if (loadErr) throw loadErr;
+    if (!mission) throw new Error("Mission not found");
+
+    const original = String(mission.description ?? "");
+    const extracted = extractChecklist(original);
+    if (extracted.steps.length === 0) return { ok: true as const, added: 0 };
+
+    const nested = await stepTreeAvailable(supabase);
+    const existingTop = await countTopLevelSteps(supabase, missionId, nested);
+
+    const { rows } = await insertChecklistSteps(supabase, missionId, extracted.steps, {
+      nested,
+      topOrderOffset: existingTop,
+    });
+
+    if (extracted.remainingDescription !== original) {
+      const { data: updated, error: updErr } = await supabase
+        .from("missions")
+        .update({ description: extracted.remainingDescription })
+        .eq("id", missionId)
+        .select("id");
+      if (updErr || !updated || updated.length === 0) {
+        // Could not rewrite the description: undo the inserted steps so the checklist
+        // is not duplicated.
+        await supabase
+          .from("mission_steps")
+          .delete()
+          .in("id", rows.map((r) => r.id));
+        throw updErr ?? new Error("Not allowed to edit this task");
+      }
+    }
+
+    revalidatePath(`/app/missions/${missionId}`);
+    revalidatePath("/app/missions");
+    return { ok: true as const, added: rows.length };
+  } catch (err) {
     return { error: formatError(err) };
   }
 }
