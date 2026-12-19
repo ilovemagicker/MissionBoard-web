@@ -71,7 +71,9 @@ export function SpacesClient({
   const [selectedId, setSelectedId] = useState<string | null>(
     spaces[0]?.id ?? null
   );
-  const [showCreateJoin, setShowCreateJoin] = useState(spaces.length === 0);
+  const [panel, setPanel] = useState<"create" | "join" | null>(spaces.length === 0 ? "create" : null);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const [joinTab, setJoinTab] = useState<"invite" | "family">("invite");
   const autoRedeemOnce = useRef(false);
 
   useEffect(() => {
@@ -332,115 +334,152 @@ export function SpacesClient({
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           {t(locale, "spacesSettings")}
         </h1>
-        <button
-          type="button"
-          onClick={() => setShowCreateJoin((v) => !v)}
-          className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          {showCreateJoin ? t(locale, "close") : t(locale, "createSpace") + " / " + t(locale, "joinSpace")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setPanel((v) => (v === "create" ? null : "create"))}
+            aria-expanded={panel === "create"}
+            className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {t(locale, "createSpace")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel((v) => (v === "join" ? null : "join"))}
+            aria-expanded={panel === "join"}
+            className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {t(locale, "joinSpace")}
+          </button>
+        </div>
       </div>
 
-      {showCreateJoin ? (
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <form
-          onSubmit={onCreate}
-          className="rounded-lg border border-slate-200 bg-white p-4"
+      {panel === "create" && (
+        <section className="max-w-md">
+      <form
+        onSubmit={onCreate}
+        className="rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <h2 className="text-sm font-semibold text-slate-500">
+          {t(locale, "createSpace")}
+        </h2>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          placeholder={t(locale, "title")}
+          className="mt-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={pending}
+          className="mt-3 h-9 w-full rounded-md bg-brand text-sm font-semibold text-white"
         >
-          <h2 className="text-sm font-semibold text-slate-500">
-            {t(locale, "createSpace")}
-          </h2>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            placeholder={t(locale, "title")}
-            className="mt-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={pending}
-            className="mt-3 h-9 w-full rounded-md bg-brand text-sm font-semibold text-white"
-          >
-            {t(locale, "create")}
-          </button>
-        </form>
+          {t(locale, "create")}
+        </button>
+      </form>
+        </section>
+      )}
 
-        <form
-          onSubmit={onJoin}
-          className="rounded-lg border border-slate-200 bg-white p-4"
-        >
-          <h2 className="text-sm font-semibold text-slate-500">
-            {t(locale, "joinSpace")}
-          </h2>
-          <input
-            value={invite}
-            onChange={(e) => setInvite(e.target.value)}
-            required
-            placeholder={t(locale, "inviteCode")}
-            className="mt-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm uppercase"
-          />
-          <button
-            type="submit"
-            disabled={pending || autoRedeeming}
-            className="mt-3 h-10 w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800"
-          >
-            {autoRedeeming && invite.trim()
-              ? t(locale, "deepLinkAutoRedeeming")
-              : t(locale, "submitJoin")}
-          </button>
-        </form>
-
-        <form
-          onSubmit={onRedeemFamily}
-          className="rounded-lg border border-indigo-200 bg-white p-4"
-        >
-          <h2 className="text-sm font-semibold text-indigo-700">
-            {t(locale, "scheduleRedeemTitle")}
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            {t(locale, "scheduleRedeemHint")}
-          </p>
-          <input
-            value={familyCode}
-            onChange={(e) => {
-              setFamilyCode(e.target.value.toUpperCase());
-              setFamilyPreview(null);
-            }}
-            required
-            placeholder={t(locale, "scheduleRedeemPlaceholder")}
-            className="mt-3 h-10 w-full rounded-xl border border-indigo-100 px-3 font-mono text-sm uppercase tracking-wide"
-          />
-          {familyPreview ? (
-            <p className="mt-2 text-xs font-medium text-indigo-800">
-              {t(locale, "scheduleRedeemPreview").replace(
-                "{name}",
-                familyPreview
-              )}
-            </p>
-          ) : null}
-          <div className="mt-3 grid grid-cols-2 gap-2">
+      {panel === "join" && (
+        <section className="max-w-md space-y-2">
+          <div role="tablist" className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5">
             <button
               type="button"
-              disabled={pending || autoRedeeming || !familyCode.trim()}
-              onClick={onLookupFamily}
-              className="h-10 rounded-xl border border-indigo-200 bg-indigo-50 text-sm font-semibold text-indigo-800 disabled:opacity-60"
+              role="tab"
+              aria-selected={joinTab === "invite"}
+              onClick={() => setJoinTab("invite")}
+              className={"rounded px-2.5 py-1 text-xs font-semibold " + (joinTab === "invite" ? "bg-white text-brand shadow-sm ring-1 ring-slate-200/80" : "text-slate-600")}
             >
-              {t(locale, "scheduleRedeemLookup")}
+              {t(locale, "inviteCode")}
             </button>
             <button
-              type="submit"
-              disabled={pending || autoRedeeming || !familyCode.trim()}
-              className="h-10 rounded-xl bg-indigo-600 text-sm font-semibold text-white disabled:opacity-60"
+              type="button"
+              role="tab"
+              aria-selected={joinTab === "family"}
+              onClick={() => setJoinTab("family")}
+              className={"rounded px-2.5 py-1 text-xs font-semibold " + (joinTab === "family" ? "bg-white text-brand shadow-sm ring-1 ring-slate-200/80" : "text-slate-600")}
             >
-              {autoRedeeming && familyCode.trim()
-                ? t(locale, "deepLinkAutoRedeeming")
-                : t(locale, "scheduleRedeemJoin")}
+              {t(locale, "scheduleRedeemTitle")}
             </button>
           </div>
-        </form>
-      </section>
-      ) : null}
+          {joinTab === "invite" ? (
+      <form
+        onSubmit={onJoin}
+        className="rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <h2 className="text-sm font-semibold text-slate-500">
+          {t(locale, "joinSpace")}
+        </h2>
+        <input
+          value={invite}
+          onChange={(e) => setInvite(e.target.value)}
+          required
+          placeholder={t(locale, "inviteCode")}
+          className="mt-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm uppercase"
+        />
+        <button
+          type="submit"
+          disabled={pending || autoRedeeming}
+          className="mt-3 h-10 w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800"
+        >
+          {autoRedeeming && invite.trim()
+            ? t(locale, "deepLinkAutoRedeeming")
+            : t(locale, "submitJoin")}
+        </button>
+      </form>
+          ) : (
+      <form
+        onSubmit={onRedeemFamily}
+        className="rounded-lg border border-indigo-200 bg-white p-4"
+      >
+        <h2 className="text-sm font-semibold text-indigo-700">
+          {t(locale, "scheduleRedeemTitle")}
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          {t(locale, "scheduleRedeemHint")}
+        </p>
+        <input
+          value={familyCode}
+          onChange={(e) => {
+            setFamilyCode(e.target.value.toUpperCase());
+            setFamilyPreview(null);
+          }}
+          required
+          placeholder={t(locale, "scheduleRedeemPlaceholder")}
+          className="mt-3 h-10 w-full rounded-xl border border-indigo-100 px-3 font-mono text-sm uppercase tracking-wide"
+        />
+        {familyPreview ? (
+          <p className="mt-2 text-xs font-medium text-indigo-800">
+            {t(locale, "scheduleRedeemPreview").replace(
+              "{name}",
+              familyPreview
+            )}
+          </p>
+        ) : null}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={pending || autoRedeeming || !familyCode.trim()}
+            onClick={onLookupFamily}
+            className="h-10 rounded-xl border border-indigo-200 bg-indigo-50 text-sm font-semibold text-indigo-800 disabled:opacity-60"
+          >
+            {t(locale, "scheduleRedeemLookup")}
+          </button>
+          <button
+            type="submit"
+            disabled={pending || autoRedeeming || !familyCode.trim()}
+            className="h-10 rounded-xl bg-indigo-600 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {autoRedeeming && familyCode.trim()
+              ? t(locale, "deepLinkAutoRedeeming")
+              : t(locale, "scheduleRedeemJoin")}
+          </button>
+        </div>
+      </form>
+          )}
+        </section>
+      )}
 
       {pendingRequests.length > 0 && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
@@ -492,14 +531,17 @@ export function SpacesClient({
         </p>
       ) : (
         <div className="lg:grid lg:grid-cols-[minmax(220px,280px)_minmax(0,1fr)] lg:gap-4 lg:items-start">
-          <ul className="mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white lg:mb-0">
+          <ul className={"mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white lg:mb-0 " + (mobileDetail ? "hidden lg:block" : "")}>
             {spaces.map((s) => {
               const active = s.id === selectedId;
               return (
                 <li key={s.id} className="border-b border-slate-100 last:border-b-0">
                   <button
                     type="button"
-                    onClick={() => setSelectedId(s.id)}
+                    onClick={() => {
+                      setSelectedId(s.id);
+                      setMobileDetail(true);
+                    }}
                     className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm ${
                       active
                         ? "bg-brand/10 text-brand"
@@ -516,7 +558,14 @@ export function SpacesClient({
             })}
           </ul>
 
-          <div>
+          <div className={mobileDetail ? "" : "hidden lg:block"}>
+            <button
+              type="button"
+              onClick={() => setMobileDetail(false)}
+              className="mb-2 text-sm font-semibold text-brand lg:hidden"
+            >
+              ← {t(locale, "back")}
+            </button>
             {(() => {
               const s = spaces.find((x) => x.id === selectedId) ?? spaces[0];
               if (!s) return null;
