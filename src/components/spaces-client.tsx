@@ -481,49 +481,6 @@ export function SpacesClient({
         </section>
       )}
 
-      {pendingRequests.length > 0 && (
-        <section className="rounded-lg border border-slate-200 bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-500">
-            {t(locale, "pendingRequests")}
-          </h2>
-          <ul className="space-y-2">
-            {pendingRequests.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
-              >
-                <div className="text-sm">
-                  <span className="font-semibold">
-                    {profiles[r.requester_id]?.display_name || r.requester_id.slice(0, 8)}
-                  </span>
-                  <span className="text-slate-500">
-                    {" "}
-                    → {r.space_name || r.space_id.slice(0, 8)}
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => onAcceptRequest(r)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
-                  >
-                    {t(locale, "accept")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => run(() => declineJoinRequestAction(r.id))}
-                    className="rounded-lg bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700"
-                  >
-                    {t(locale, "decline")}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {spaces.length === 0 ? (
         <p className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
@@ -559,6 +516,49 @@ export function SpacesClient({
           </ul>
 
           <div className={mobileDetail ? "" : "hidden lg:block"}>
+        {pendingRequests.length > 0 && (
+          <section className="mb-3 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2">
+            <h2 className="mb-1.5 text-xs font-semibold text-amber-800">
+              {t(locale, "pendingRequests")}
+            </h2>
+            <ul className="space-y-2">
+              {pendingRequests.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
+                >
+                  <div className="text-sm">
+                    <span className="font-semibold">
+                      {profiles[r.requester_id]?.display_name || r.requester_id.slice(0, 8)}
+                    </span>
+                    <span className="text-slate-500">
+                      {" "}
+                      → {r.space_name || r.space_id.slice(0, 8)}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => onAcceptRequest(r)}
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      {t(locale, "accept")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => run(() => declineJoinRequestAction(r.id))}
+                      className="rounded-lg bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700"
+                    >
+                      {t(locale, "decline")}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
             <button
               type="button"
               onClick={() => setMobileDetail(false)}
@@ -588,12 +588,42 @@ export function SpacesClient({
                         )}
                       </h3>
                       <p className="text-xs text-slate-500">
-                        {roleLabel(locale, s.role)} · {t(locale, "inviteCode")}:{" "}
-                        <code className="rounded bg-slate-100 px-1">{s.invite_code}</code>
+                        {roleLabel(locale, s.role)}
                       </p>
                     </div>
-                    {isOwner && (
-                      <div className="flex flex-wrap gap-2">
+                  </div>
+
+
+                  <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    {t(locale, "members")}
+                  </h4>
+                  <ul className="mt-2 divide-y divide-slate-100">
+                    {(membersBySpace[s.id] ?? []).map((m) => (
+                      <li
+                        key={m.user_id}
+                        className="flex justify-between py-1.5 text-sm text-slate-700"
+                      >
+                        <span>
+                          {profiles[m.user_id]?.display_name ||
+                            m.nickname ||
+                            m.user_id.slice(0, 8)}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {roleLabel(locale, m.role)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-4 border-t border-slate-100 pt-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      {t(locale, "inviteCode")}
+                    </h4>
+                    <code className="mt-2 inline-block rounded bg-slate-100 px-2 py-1 text-sm">{s.invite_code}</code>
+                  </div>
+
+                  {isOwner && (
+                    <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
                         {otherMembers.length > 0 && (
                           <button
                             type="button"
@@ -608,45 +638,7 @@ export function SpacesClient({
                             {t(locale, "transferOwnership")}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => {
-                            if (
-                              !archived &&
-                              !window.confirm(t(locale, "archiveSpaceConfirm"))
-                            ) {
-                              return;
-                            }
-                            run(() =>
-                              archived
-                                ? unarchiveSpaceAction(s.id)
-                                : archiveSpaceAction(s.id)
-                            );
-                          }}
-                          className="rounded-md bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
-                        >
-                          {archived
-                            ? t(locale, "unarchiveSpace")
-                            : t(locale, "archiveSpace")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => {
-                            if (!window.confirm(t(locale, "deleteSpaceConfirm")))
-                              return;
-                            run(() => deleteSpaceAction(s.id));
-                          }}
-                          className="rounded-md bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700"
-                        >
-                          {t(locale, "deleteSpace")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {showTransfer && (
+                      {showTransfer && (
                     <div className="mt-3 flex flex-wrap items-end gap-2 rounded-md bg-indigo-50/80 p-3 ring-1 ring-indigo-100">
                       <label className="min-w-[12rem] flex-1 text-xs font-semibold text-indigo-900">
                         {t(locale, "transferOwnershipPick")}
@@ -688,26 +680,46 @@ export function SpacesClient({
                     </div>
                   )}
 
-                  <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                    {t(locale, "members")}
-                  </h4>
-                  <ul className="mt-2 divide-y divide-slate-100">
-                    {(membersBySpace[s.id] ?? []).map((m) => (
-                      <li
-                        key={m.user_id}
-                        className="flex justify-between py-1.5 text-sm text-slate-700"
-                      >
-                        <span>
-                          {profiles[m.user_id]?.display_name ||
-                            m.nickname ||
-                            m.user_id.slice(0, 8)}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          {roleLabel(locale, m.role)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                      <div className="flex flex-wrap gap-2">
+
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => {
+                            if (
+                              !archived &&
+                              !window.confirm(t(locale, "archiveSpaceConfirm"))
+                            ) {
+                              return;
+                            }
+                            run(() =>
+                              archived
+                                ? unarchiveSpaceAction(s.id)
+                                : archiveSpaceAction(s.id)
+                            );
+                          }}
+                          className="rounded-md bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                        >
+                          {archived
+                            ? t(locale, "unarchiveSpace")
+                            : t(locale, "archiveSpace")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => {
+                            if (!window.confirm(t(locale, "deleteSpaceConfirm")))
+                              return;
+                            run(() => deleteSpaceAction(s.id));
+                          }}
+                          className="rounded-md bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700"
+                        >
+                          {t(locale, "deleteSpace")}
+                        </button>
+
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}
