@@ -120,7 +120,7 @@ export function OnboardingTour({ locale }: { locale: Locale }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-md outline-none rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200"
+        className="w-full max-w-md outline-none rounded-lg bg-white p-5 shadow-xl ring-1 ring-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">

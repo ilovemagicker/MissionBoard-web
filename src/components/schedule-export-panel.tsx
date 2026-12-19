@@ -229,7 +229,7 @@ ${rowsHtml}
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-5 shadow-xl ring-1 ring-slate-200"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

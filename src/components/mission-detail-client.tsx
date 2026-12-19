@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState, useTransition } from "react";
+import React, { FormEvent, useState, useTransition } from "react";
 import {
   addCommentAction,
   addStepAction,
@@ -26,6 +26,7 @@ import {
   updateMissionFlagIconAction,
   updateMissionPriorityAction,
   updateMissionStatusAction,
+  updateMissionTitleDescriptionAction,
 } from "@/app/actions/missions";
 import {
   FlagIconPicker,
@@ -117,6 +118,10 @@ export function MissionDetailClient({
   const [panel, setPanel] = useState<PeoplePanel>(null);
   const [showFlagPicker, setShowFlagPicker] = useState(false);
   const [checklistNotice, setChecklistNotice] = useState<string | null>(null);
+  const [checklistPreviewOpen, setChecklistPreviewOpen] = useState(false);
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [editTitle, setEditTitle] = useState(mission.title);
+  const [editDescription, setEditDescription] = useState(mission.description ?? "");
   const treeRows = flattenStepTree(steps);
 
   function run(fn: () => Promise<{ error?: string; ok?: boolean } | void>) {
@@ -134,6 +139,7 @@ export function MissionDetailClient({
 
   function onConvertChecklist() {
     setChecklistNotice(null);
+    setChecklistPreviewOpen(false);
     run(async () => {
       const res = await convertDescriptionChecklistAction(mission.id);
       const added = res.added ?? 0;
@@ -145,6 +151,19 @@ export function MissionDetailClient({
       return res;
     });
   }
+
+  function onSaveTitleDescription() {
+    run(async () => {
+      const res = await updateMissionTitleDescriptionAction(mission.id, {
+        title: editTitle,
+        description: editDescription,
+      });
+      if (!res.error) setEditingMeta(false);
+      return res;
+    });
+  }
+
+  const checklistExtracted = extractChecklist(mission.description);
 
   const missionComments = comments.filter((c) => !c.step_id);
   const commentsByStep = (stepId: string) =>
@@ -241,7 +260,15 @@ export function MissionDetailClient({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
               <MissionFlagIconView flagIcon={mission.flag_icon} size={44} />
-              <h1 className="text-xl font-semibold text-slate-900">{mission.title}</h1>
+              {!editingMeta ? (
+                <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{mission.title}</h1>
+              ) : (
+                <input
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-lg font-semibold outline-none focus:border-brand dark:border-slate-600 dark:bg-slate-900"
+                />
+              )}
               {mission.recurrence_id && (
                 <span
                   title={t(locale, "recurrenceIconA11y")}
@@ -255,22 +282,67 @@ export function MissionDetailClient({
                   {t(locale, "archived")}
                 </span>
               )}
+              {canEditMeta && !isArchived && !editingMeta && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditTitle(mission.title);
+                    setEditDescription(mission.description ?? "");
+                    setEditingMeta(true);
+                  }}
+                  className="text-xs font-semibold text-brand"
+                >
+                  {t(locale, "editTitleDescription")}
+                </button>
+              )}
             </div>
-            {mission.description && (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
-                {mission.description}
-              </p>
+            {!editingMeta ? (
+              mission.description ? (
+                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">
+                  {mission.description}
+                </p>
+              ) : null
+            ) : (
+              <div className="mt-2 space-y-2">
+                <textarea
+                  rows={5}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand dark:border-slate-600 dark:bg-slate-900"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={pending || !editTitle.trim()}
+                    onClick={onSaveTitleDescription}
+                    className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {t(locale, "save")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingMeta(false)}
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600"
+                  >
+                    {t(locale, "cancel")}
+                  </button>
+                </div>
+              </div>
             )}
             {canEditMeta && !isArchived && checklistStepCount > 0 && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={onConvertChecklist}
-                title={t(locale, "convertChecklistToStepsHint")}
-                className="mt-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand hover:bg-brand/20 disabled:opacity-60"
-              >
-                ☑ {t(locale, "convertChecklistToSteps")}
-              </button>
+              <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-600 dark:bg-slate-950">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t(locale, "convertChecklistToStepsHint")}
+                </p>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setChecklistPreviewOpen(true)}
+                  className="mt-1 text-xs font-semibold text-brand hover:underline disabled:opacity-60"
+                >
+                  {t(locale, "convertChecklistToSteps")}
+                </button>
+              </div>
             )}
             {checklistNotice && (
               <p className="mt-1 text-xs text-emerald-700">{checklistNotice}</p>
@@ -955,6 +1027,60 @@ export function MissionDetailClient({
         </aside>
       </div>
 
+      {checklistPreviewOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl dark:bg-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {t(locale, "convertChecklistToSteps")}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {tf(locale, "checklistExistingPreviewTitle", { count: checklistStepCount })}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {t(locale, "checklistExistingPreviewHint")}
+            </p>
+            <div className="mt-3 max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-slate-200 p-3 dark:border-slate-600">
+              {(() => {
+                const render = (steps: typeof checklistExtracted.steps, depth = 0): React.ReactNode =>
+                  steps.map((s, i) => (
+                    <div key={depth + "-" + i} style={{ paddingLeft: depth * 12 }}>
+                      <div className="flex items-start gap-1.5 text-sm">
+                        <span className="text-slate-400">☐</span>
+                        <span>{s.title}</span>
+                      </div>
+                      {s.children.length > 0 ? render(s.children, depth + 1) : null}
+                    </div>
+                  ));
+                return render(checklistExtracted.steps);
+              })()}
+            </div>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setChecklistPreviewOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600"
+              >
+                {t(locale, "skipChecklistConvert")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setChecklistPreviewOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600"
+              >
+                {t(locale, "cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={onConvertChecklist}
+                className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {t(locale, "convertConfirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {panel && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"

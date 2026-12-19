@@ -41,9 +41,12 @@ export async function createMissionAction(formData: FormData) {
     const spaceId = String(formData.get("space_id") || "");
     const title = String(formData.get("title") || "").trim();
     const rawDescription = String(formData.get("description") || "").trim();
-    // Checklist pasted into the description becomes checkable steps (same as iOS #104 / Android #25).
+    // Checklist pasted into the description becomes checkable steps (same as iOS #104 / Android #25),
+    // unless the user opted out with skip_checklist_convert (web redesign v1.1).
+    const skipChecklistConvert =
+      String(formData.get("skip_checklist_convert") || "") === "1";
     const checklist = extractChecklist(rawDescription);
-    const hasChecklist = checklist.steps.length > 0;
+    const hasChecklist = !skipChecklistConvert && checklist.steps.length > 0;
     const description = hasChecklist ? checklist.remainingDescription : rawDescription;
     const startDate = String(formData.get("start_date") || "") || null;
     const dueDate = String(formData.get("due_date") || "") || null;
@@ -199,6 +202,30 @@ export async function convertDescriptionChecklistAction(missionId: string) {
     revalidatePath(`/app/missions/${missionId}`);
     revalidatePath("/app/missions");
     return { ok: true as const, added: rows.length };
+  } catch (err) {
+    return { error: formatError(err) };
+  }
+}
+
+export async function updateMissionTitleDescriptionAction(
+  missionId: string,
+  input: { title: string; description: string }
+) {
+  try {
+    const { supabase } = await requireAuthedClient();
+    const title = input.title.trim();
+    if (!title) throw new Error("Title is required");
+    const description = input.description.trim();
+    const { data, error } = await supabase
+      .from("missions")
+      .update({ title, description })
+      .eq("id", missionId)
+      .select("id");
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error("Not allowed to edit this task");
+    revalidatePath(`/app/missions/${missionId}`);
+    revalidatePath("/app/missions");
+    return { ok: true as const };
   } catch (err) {
     return { error: formatError(err) };
   }
