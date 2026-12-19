@@ -93,6 +93,8 @@ export function MissionsListClient({
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("active");
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
+  const [kbIndex, setKbIndex] = useState(-1);
+
 
   useEffect(() => {
     setMissions(initialMissions);
@@ -134,6 +136,39 @@ export function MissionsListClient({
     });
   }, [missions, q, filter, priorityFilter]);
 
+  // List keyboard navigation: ArrowDown / ArrowUp move, Enter opens (ignored while typing in a field).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (filtered.length === 0) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setKbIndex((i) => Math.min(i + 1, filtered.length - 1));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setKbIndex((i) => Math.max(i <= 0 ? 0 : i - 1, 0));
+      } else if (e.key === "Enter" && kbIndex >= 0 && filtered[kbIndex]) {
+        e.preventDefault();
+        router.push("/app/missions/" + filtered[kbIndex].id);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [filtered, kbIndex, router]);
+
+  useEffect(() => {
+    setKbIndex(-1);
+  }, [q, filter, priorityFilter]);
+
+  useEffect(() => {
+    if (kbIndex < 0) return;
+    const el = document.querySelector('[data-kb-active="true"]') as HTMLElement | null;
+    el?.scrollIntoView({ block: "nearest" });
+  }, [kbIndex]);
+
   const summary = useMemo(() => {
     const today = todayKey();
     const open = missions.filter((m) => m.status !== "done" && !m.archived_at);
@@ -170,18 +205,6 @@ export function MissionsListClient({
 
   return (
     <div className="space-y-3">
-      <SpaceAnnouncementsBoard
-        locale={locale}
-        spaceId={spaceId}
-        announcements={spaceAnnouncements}
-        dismissedIds={spaceDismissedIds}
-        readByMe={spaceReadByMe}
-        readCounts={spaceAnnouncementReadCounts}
-        profiles={announcementProfiles}
-        canPost={canPostSpaceAnnouncement}
-        enabled={spaceAnnouncementsEnabled}
-      />
-
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-xl font-semibold tracking-tight text-slate-900">
           {t(locale, "missions")}
@@ -200,6 +223,7 @@ export function MissionsListClient({
         </Link>
       </div>
 
+
       {(summary.dueToday > 0 || summary.overdue > 0) && (
         <p className="text-xs text-slate-500">
           {summary.dueToday > 0 && (
@@ -217,6 +241,18 @@ export function MissionsListClient({
           )}
         </p>
       )}
+
+      <SpaceAnnouncementsBoard
+        locale={locale}
+        spaceId={spaceId}
+        announcements={spaceAnnouncements}
+        dismissedIds={spaceDismissedIds}
+        readByMe={spaceReadByMe}
+        readCounts={spaceAnnouncementReadCounts}
+        profiles={announcementProfiles}
+        canPost={canPostSpaceAnnouncement}
+        enabled={spaceAnnouncementsEnabled}
+      />
 
       {/* Single toolbar: search + status + priority + archived */}
       <div className="flex flex-wrap items-center gap-2">
@@ -290,14 +326,15 @@ export function MissionsListClient({
       ) : (
         <>
         <div className="space-y-0 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 lg:hidden">
-          {filtered.map((m) => {
+          {filtered.map((m, idx) => {
             const due = formatDue(m.due_date);
             const sc = stepCounts[m.id] ?? { done: 0, total: 0 };
             return (
               <Link
                 key={"m-" + m.id}
                 href={"/app/missions/" + m.id}
-                className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
+                data-kb-active={idx === kbIndex ? "true" : undefined}
+                className={(idx === kbIndex ? "bg-brand/[0.08] ring-1 ring-inset ring-brand/40 " : "") + "flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -333,7 +370,7 @@ export function MissionsListClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((m) => {
+              {filtered.map((m, idx) => {
                 const sc = stepCounts[m.id] ?? { done: 0, total: 0 };
                 const archived = !!m.archived_at;
                 const awaiting = isAwaitingDecision(m);
@@ -341,7 +378,8 @@ export function MissionsListClient({
                 return (
                   <tr
                     key={m.id}
-                    className="group hover:bg-brand/[0.04]"
+                    data-kb-active={idx === kbIndex ? "true" : undefined}
+                    className={"group hover:bg-brand/[0.04] " + (idx === kbIndex ? "bg-brand/[0.08] outline outline-1 -outline-offset-1 outline-brand/40" : "")}
                   >
                     <td className="px-3 py-0">
                       <Link

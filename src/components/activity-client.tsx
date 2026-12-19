@@ -173,7 +173,7 @@ export function ActivityClient({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  <p className="text-xs font-medium text-slate-500">
                     {activityKindLabel(locale, e.kind)}
                   </p>
                   <p className="text-[11px] tabular-nums text-slate-400">

@@ -125,33 +125,41 @@ export function SpaceAnnouncementsBoard({
   return (
     <div className="space-y-2">
       {visibleLatest ? (
-        <div
-          className={`rounded-2xl bg-orange-50/80 p-4 ring-1 ${
-            !readSet.has(visibleLatest.id)
-              ? "ring-orange-400"
-              : "ring-orange-200"
-          }`}
-        >
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-orange-700">
-              📣 {t(locale, "spaceAnnouncementBoardTitle")}
-            </span>
-            {!readSet.has(visibleLatest.id) && (
-              <span
-                className="inline-block h-2 w-2 rounded-full bg-red-500"
-                title={t(locale, "spaceAnnouncementUnreadA11y")}
-              />
-            )}
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="flex min-h-[36px] items-center gap-2 px-3 py-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setExpanded((v) => !v);
+                void markAnnouncementsReadAction([visibleLatest.id]);
+              }}
+              aria-expanded={expanded}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            >
+              <span aria-hidden className="shrink-0 text-sm">📣</span>
+              {!readSet.has(visibleLatest.id) && (
+                <span
+                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-red-500"
+                  title={t(locale, "spaceAnnouncementUnreadA11y")}
+                />
+              )}
+              <span className={"min-w-0 text-sm font-medium text-slate-800 " + (expanded ? "" : "truncate")}>
+                {headline(visibleLatest)}
+              </span>
+              <span className="ml-auto shrink-0 text-xs font-semibold text-brand">
+                {expanded ? t(locale, "announcementCollapse") : t(locale, "announcementExpand")}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => {
                 setShowAll(true);
                 void markAnnouncementsReadAction(announcements.map((a) => a.id));
               }}
-              className="ml-auto text-xs font-semibold text-brand"
+              className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800"
             >
               {t(locale, "spaceAnnouncementAll")}
-              {announcements.length > 1 ? ` ${announcements.length}` : ""} ›
+              {announcements.length > 1 ? " " + announcements.length : ""} ›
             </button>
             <button
               type="button"
@@ -162,59 +170,47 @@ export function SpaceAnnouncementsBoard({
                   dismissSpaceAnnouncementAction(visibleLatest.id, true)
                 );
               }}
-              className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-orange-100"
+              className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold text-slate-400 hover:bg-slate-100"
               aria-label={t(locale, "spaceAnnouncementDismiss")}
             >
               ✕
             </button>
           </div>
-          <button
-            type="button"
-            className="w-full text-left"
-            onClick={() => {
-              setExpanded((v) => !v);
-              void markAnnouncementsReadAction([visibleLatest.id]);
-            }}
-          >
-            <p className="text-sm font-semibold text-slate-900">
-              {headline(visibleLatest)}
-            </p>
-            {(visibleLatest.title?.trim() || expanded) && (
-              <p
-                className={`mt-1 text-sm text-slate-600 whitespace-pre-wrap ${
-                  expanded ? "" : "line-clamp-2"
-                }`}
-              >
-                {visibleLatest.body}
+          {expanded && (
+            <div className="border-t border-slate-100 px-3 py-2">
+              {(visibleLatest.title?.trim() || visibleLatest.body.trim() !== headline(visibleLatest)) && (
+                <p className="whitespace-pre-wrap text-sm text-slate-600">
+                  {visibleLatest.body}
+                </p>
+              )}
+              <p className="mt-1 text-[11px] text-slate-500">
+                {profiles[visibleLatest.author_id]?.display_name ||
+                  visibleLatest.author_id.slice(0, 8)}{" "}
+                · {formatDateTime(visibleLatest.created_at, locale)}
+                {visibleLatest.updated_at &&
+                  new Date(visibleLatest.updated_at).getTime() -
+                    new Date(visibleLatest.created_at).getTime() >
+                    2000 &&
+                  " · " + t(locale, "announcementEdited")}
               </p>
-            )}
-            <p className="mt-2 text-[11px] text-slate-500">
-              {profiles[visibleLatest.author_id]?.display_name ||
-                visibleLatest.author_id.slice(0, 8)}{" "}
-              · {formatDateTime(visibleLatest.created_at, locale)}
-              {visibleLatest.updated_at &&
-                new Date(visibleLatest.updated_at).getTime() -
-                  new Date(visibleLatest.created_at).getTime() >
-                  2000 &&
-                ` · ${t(locale, "announcementEdited")}`}
-            </p>
-          </button>
+            </div>
+          )}
         </div>
-      ) : (
+      ) : announcements.length > 0 || canPost ? (
         <button
           type="button"
           onClick={() => {
             if (announcements.length === 0 && canPost) openComposer();
             else setShowAll(true);
           }}
-          className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-800 ring-1 ring-orange-200"
+          className="inline-flex min-h-[32px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
         >
-          📣{" "}
+          <span aria-hidden>📣</span>
           {announcements.length === 0
             ? t(locale, "spaceAnnouncementPost")
             : t(locale, "spaceAnnouncementBoardTitle")}
           {announcements.length > 0 && (
-            <span className="font-normal text-orange-700">
+            <span className="font-normal text-slate-500">
               {tf(locale, "spaceAnnouncementCollapsedRow", {
                 n: announcements.length,
               })}
@@ -224,7 +220,7 @@ export function SpaceAnnouncementsBoard({
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
           )}
         </button>
-      )}
+      ) : null}
 
       {showAll && (
         <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
