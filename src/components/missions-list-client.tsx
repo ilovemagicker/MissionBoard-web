@@ -265,7 +265,7 @@ export function MissionsListClient({
         <div
           role="tablist"
           aria-label={t(locale, "missions")}
-          className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 p-0.5"
+          className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-0.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible"
         >
           {chips.map((c) => (
             <button
@@ -274,7 +274,7 @@ export function MissionsListClient({
               role="tab"
               aria-selected={filter === c.id}
               onClick={() => setFilter(c.id)}
-              className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                 filter === c.id
                   ? "bg-white text-brand shadow-sm ring-1 ring-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
